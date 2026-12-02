@@ -9,6 +9,9 @@ export interface Folder {
     name: string;
     delimiter: string | null;
     flags: string[];
+    selectable?: boolean;
+    total?: number | null;
+    unread?: number | null;
 }
 
 export interface LoginResponse {

@@ -60,6 +60,11 @@ export default function MailPage({
                                     : folder.name
                                 }
                             </span>
+{(folder.unread ?? 0) > 0 && (
+    <span className="folder-counter">
+        {folder.unread}
+    </span>
+)}
                         </div>
                     ))}
                 </aside>
