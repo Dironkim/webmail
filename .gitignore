@@ -1,0 +1,46 @@
+# SSH keys
+.ssh/
+
+# Git user settings
+.gitconfig
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node.js
+node_modules/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+
+# IDE
+.vscode/
+.idea/
+
+# Local databases
+*.sqlite3
+
+# Application cache
+.cache/
+.local/
+
+# User home files
+/.bash_logout
+/.bashrc
+/.profile
+/.bash_history
+
+
