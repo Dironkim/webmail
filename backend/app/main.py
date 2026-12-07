@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from app.config import APP_NAME, APP_VERSION
 from app.api.auth import router as auth_router
 from app.api.folders import router as folders_router
+from app.api.messages import router as messages_router
 
 app = FastAPI(
     title=APP_NAME,
@@ -12,6 +13,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(folders_router)
+app.include_router(messages_router)
 
 
 @app.get("/api/health")

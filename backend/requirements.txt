@@ -1,6 +1,7 @@
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
+beautifulsoup4==4.15.0
 cffi==2.1.1
 click==8.5.1
 cryptography==51.0.0
@@ -16,6 +17,7 @@ pydantic_core==2.50.5
 python-dotenv==1.2.4
 PyYAML==6.0.4
 redis==8.2.0
+soupsieve==4.1.4
 starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0

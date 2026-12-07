@@ -2,6 +2,7 @@
 import logging
 
 from email.header import decode_header, make_header
+from app.services.mime_service import parse_message
 
 from fastapi import (
     APIRouter,
@@ -179,4 +180,165 @@ def list_messages(
         raise HTTPException(
             status_code=503,
             detail="Не удалось загрузить письма",
+        )
+
+
+@router.get("/{uid}")
+def get_message(
+    uid: int,
+    response: Response,
+    folder: str = Query(max_length=1024),
+    uidvalidity: int = Query(ge=1),
+    session: dict = Depends(require_session),
+):
+    response.headers["Cache-Control"] = "no-store"
+
+    if uid < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid message UID",
+        )
+
+    try:
+        with imap_connection(
+            session["email"],
+            session["password"],
+        ) as client:
+
+            client.use_uid = True
+
+            info = client.select_folder(
+                folder,
+                readonly=True,
+            )
+
+            if info.get(b"UIDVALIDITY") != uidvalidity:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Mailbox changed. Refresh the list.",
+                )
+
+            metadata = client.fetch(
+                [uid],
+                ["RFC822.SIZE"],
+            ).get(uid)
+
+            if not metadata:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Message not found",
+                )
+
+            if metadata.get(b"RFC822.SIZE", 0) > 25 * 1024 * 1024:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Message is too large",
+                )
+
+            data = client.fetch(
+                [uid],
+                ["BODY.PEEK[]", "FLAGS"],
+            )
+
+            item = data.get(uid)
+
+            if not item or b"BODY[]" not in item:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Message not found",
+                )
+
+            result = parse_message(item[b"BODY[]"])
+
+            result["uid"] = uid
+            result["folder"] = folder
+            result["uidvalidity"] = uidvalidity
+            result["seen"] = (
+                b"\\Seen" in item.get(b"FLAGS", ())
+            )
+
+            return result
+
+    except LoginError:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    except (OSError, IMAPClientError) as exc:
+        logger.warning(
+            "Message read error: %s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to load message",
+        )
+
+
+@router.post("/{uid}/seen")
+def mark_message_seen(
+    uid: int,
+    response: Response,
+    folder: str = Query(max_length=1024),
+    uidvalidity: int = Query(ge=1),
+    session: dict = Depends(require_session),
+):
+    response.headers["Cache-Control"] = "no-store"
+
+    if uid < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid message UID",
+        )
+
+    try:
+        with imap_connection(
+            session["email"],
+            session["password"],
+        ) as client:
+
+            client.use_uid = True
+
+            info = client.select_folder(folder)
+
+            if info.get(b"UIDVALIDITY") != uidvalidity:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Mailbox changed",
+                )
+
+            flags = client.add_flags(
+                [uid],
+                [b"\\Seen"],
+            )
+
+            if uid not in flags:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Message not found",
+                )
+
+            return {
+                "success": True,
+                "uid": uid,
+                "seen": b"\\Seen" in flags[uid],
+            }
+
+    except LoginError:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    except (OSError, IMAPClientError) as exc:
+        logger.warning(
+            "Message flag error: %s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to update message",
         )

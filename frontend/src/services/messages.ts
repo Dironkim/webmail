@@ -1,0 +1,110 @@
+
+import { api } from "./api";
+
+export interface Address {
+    name: string;
+    email: string;
+}
+
+export interface Message {
+    uid: number;
+    subject: string;
+    from: Address[];
+    date: string | null;
+    seen: boolean;
+    flagged: boolean;
+    answered: boolean;
+    size: number;
+    has_attachment: boolean;
+}
+
+export interface MessagesResponse {
+    folder: string;
+    uidvalidity: number;
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+    messages: Message[];
+}
+
+
+export interface Attachment {
+    id: number;
+    filename: string;
+    content_type: string;
+    size: number;
+}
+
+export interface MessageDetail {
+    uid: number;
+    uidvalidity: number;
+    folder: string;
+    subject: string;
+    from: string;
+    to: string;
+    cc: string;
+    date: string;
+    body: string;
+    html: string;
+    seen: boolean;
+    attachments: Attachment[];
+}
+
+
+
+export const messageService = {
+    list(
+        folder = "INBOX",
+        page = 1,
+        signal?: AbortSignal
+    ) {
+        const params = new URLSearchParams({
+            folder,
+            page: String(page),
+            limit: "50",
+        });
+
+        return api<MessagesResponse>(
+            `/messages?${params.toString()}`,
+            { signal }
+        );
+    },
+
+    get(
+        folder: string,
+        uid: number,
+        uidvalidity: number,
+        signal?: AbortSignal
+    ) {
+        const params = new URLSearchParams({
+            folder,
+            uidvalidity: String(uidvalidity),
+        });
+
+        return api<MessageDetail>(
+            `/messages/${uid}?${params.toString()}`,
+            { signal }
+        );
+    },
+
+    markSeen(
+        folder: string,
+        uid: number,
+        uidvalidity: number
+    ) {
+        const params = new URLSearchParams({
+            folder,
+            uidvalidity: String(uidvalidity),
+        });
+
+        return api<{
+            success: boolean;
+            uid: number;
+            seen: boolean;
+        }>(
+            `/messages/${uid}/seen?${params.toString()}`,
+            { method: "POST" }
+        );
+    },
+};
