@@ -1,6 +1,10 @@
 
 import logging
 
+from urllib.parse import quote
+
+from app.services.mime_service import extract_attachment
+
 from email.header import decode_header, make_header
 from app.services.mime_service import parse_message
 
@@ -342,3 +346,115 @@ def mark_message_seen(
             status_code=503,
             detail="Unable to update message",
         )
+
+
+@router.get("/{uid}/attachments/{attachment_id}")
+def download_attachment(
+    uid: int,
+    attachment_id: int,
+    folder: str = Query(max_length=1024),
+    uidvalidity: int = Query(ge=1),
+    session: dict = Depends(require_session),
+):
+    if uid < 1 or attachment_id < 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid attachment ID",
+        )
+
+    try:
+        with imap_connection(
+            session["email"],
+            session["password"],
+        ) as client:
+
+            client.use_uid = True
+
+            info = client.select_folder(
+                folder,
+                readonly=True,
+            )
+
+            if info.get(b"UIDVALIDITY") != uidvalidity:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Mailbox changed",
+                )
+
+            metadata = client.fetch(
+                [uid],
+                ["RFC822.SIZE"],
+            ).get(uid)
+
+            if not metadata:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Message not found",
+                )
+
+            if metadata.get(b"RFC822.SIZE", 0) > 25 * 1024 * 1024:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Message is too large",
+                )
+
+            item = client.fetch(
+                [uid],
+                ["BODY.PEEK[]"],
+            ).get(uid)
+
+            if not item or b"BODY[]" not in item:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Message not found",
+                )
+
+            attachment = extract_attachment(
+                item[b"BODY[]"],
+                attachment_id,
+            )
+
+            if attachment is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Attachment not found",
+                )
+
+            filename = attachment["filename"]
+            filename = filename.replace("\\", "/").split("/")[-1]
+            filename = "".join(
+                char for char in filename
+                if ord(char) >= 32 and ord(char) != 127
+            ) or "attachment"
+
+            encoded_filename = quote(filename, safe="")
+
+            return Response(
+                content=attachment["data"],
+                media_type="application/octet-stream",
+                headers={
+                    "Content-Disposition":
+                        "attachment; filename*=UTF-8''"
+                        + encoded_filename,
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "no-store",
+                },
+            )
+
+    except LoginError:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    except (OSError, IMAPClientError) as exc:
+        logger.warning(
+            "Attachment download error: %s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to download attachment",
+        )
+

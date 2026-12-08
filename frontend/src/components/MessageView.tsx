@@ -6,6 +6,7 @@ import {
     FileText,
     LoaderCircle,
     Paperclip,
+    Download,
 } from "lucide-react";
 
 import { messageService } from "../services/messages";
@@ -198,15 +199,24 @@ export default function MessageView({
                                 Вложения ({message.attachments.length})
                             </h3>
 
+                            
                             <div className="attachment-list">
                                 {message.attachments.map(item => (
-                                    <div
+                                    <a
                                         className="attachment-card"
                                         key={item.id}
+                                        href={messageService.attachmentUrl(
+                                            folder,
+                                            uid,
+                                            uidvalidity,
+                                            item.id
+                                        )}
+                                        download={item.filename}
+                                        title={`Скачать ${item.filename}`}
                                     >
                                         <FileText size={28} />
 
-                                        <div>
+                                        <div className="attachment-info">
                                             <div className="attachment-name">
                                                 {item.filename}
                                             </div>
@@ -215,9 +225,15 @@ export default function MessageView({
                                                 {formatSize(item.size)}
                                             </div>
                                         </div>
-                                    </div>
+
+                                        <Download
+                                            size={19}
+                                            className="attachment-download"
+                                        />
+                                    </a>
                                 ))}
                             </div>
+
                         </section>
                     )}
                 </article>

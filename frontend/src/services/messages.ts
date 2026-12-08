@@ -107,4 +107,18 @@ export const messageService = {
             { method: "POST" }
         );
     },
+    
+    attachmentUrl(
+        folder: string,
+        uid: number,
+        uidvalidity: number,
+        attachmentId: number
+    ): string {
+        const params = new URLSearchParams({
+            folder,
+            uidvalidity: String(uidvalidity),
+        });
+
+        return `/api/messages/${uid}/attachments/${attachmentId}?${params.toString()}`;
+    },
 };
