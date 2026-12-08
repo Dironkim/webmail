@@ -200,39 +200,59 @@ export default function MessageView({
                             </h3>
 
                             
-                            <div className="attachment-list">
-                                {message.attachments.map(item => (
-                                    <a
-                                        className="attachment-card"
-                                        key={item.id}
-                                        href={messageService.attachmentUrl(
-                                            folder,
-                                            uid,
-                                            uidvalidity,
-                                            item.id
-                                        )}
-                                        download={item.filename}
-                                        title={`Скачать ${item.filename}`}
-                                    >
-                                        <FileText size={28} />
+                           
+<div className="attachment-list">
+    {message.attachments.map(item => (
+        <div
+            className={
+                `attachment-card ${
+                    item.blocked ? "attachment-blocked" : ""
+                }`
+            }
+            key={item.id}
+        >
+            <FileText size={28} />
 
-                                        <div className="attachment-info">
-                                            <div className="attachment-name">
-                                                {item.filename}
-                                            </div>
+            <div className="attachment-info">
+                <div
+                    className="attachment-name"
+                    title={item.filename}
+                >
+                    {item.filename}
+                </div>
 
-                                            <div className="attachment-size">
-                                                {formatSize(item.size)}
-                                            </div>
-                                        </div>
+                <div className="attachment-size">
+                    {item.size_estimated ? "≈ " : ""}
+                    {formatSize(item.size)}
+                </div>
 
-                                        <Download
-                                            size={19}
-                                            className="attachment-download"
-                                        />
-                                    </a>
-                                ))}
-                            </div>
+                {item.blocked && (
+                    <div className="attachment-warning">
+                        {item.notice ||
+                            "Превышен допустимый размер"}
+                    </div>
+                )}
+            </div>
+
+            {!item.blocked && (
+                <a
+                    className="attachment-download-button"
+                    href={messageService.attachmentUrl(
+                        folder,
+                        uid,
+                        uidvalidity,
+                        item.id
+                    )}
+                    download={item.filename}
+                    title={`Скачать ${item.filename}`}
+                >
+                    <Download size={19} />
+                </a>
+            )}
+        </div>
+    ))}
+</div>
+
 
                         </section>
                     )}

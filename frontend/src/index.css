@@ -958,3 +958,56 @@ button:disabled {
 .attachment-list {
     margin-top: 16px;
 }
+
+
+/* Attachment limits */
+
+.attachment-card {
+    cursor: default;
+    box-sizing: border-box;
+}
+
+.attachment-card:hover {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+.attachment-blocked {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.attachment-blocked:hover {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.attachment-warning {
+    margin-top: 6px;
+    color: #b45309;
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.attachment-download-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    color: #2563eb;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.attachment-download-button svg {
+    color: inherit;
+}
+
+.attachment-download-button:hover {
+    background: #dbeafe;
+}

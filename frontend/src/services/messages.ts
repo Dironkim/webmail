@@ -34,6 +34,9 @@ export interface Attachment {
     filename: string;
     content_type: string;
     size: number;
+    size_estimated?: boolean;
+    blocked?: boolean;
+    notice?: string;
 }
 
 export interface MessageDetail {
@@ -49,6 +52,7 @@ export interface MessageDetail {
     html: string;
     seen: boolean;
     attachments: Attachment[];
+    notices?: string[];
 }
 
 
