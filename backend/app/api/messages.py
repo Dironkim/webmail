@@ -3,10 +3,13 @@ import logging
 
 from urllib.parse import quote
 
-from app.services.mime_service import extract_attachment
+from app import limits as L
+from app.services.bodystructure_service import (
+    structure, read_message, read_part, attachment_info,
+    SectionError, PartTooLarge, fetch_section,
+)
 
 from email.header import decode_header, make_header
-from app.services.mime_service import parse_message
 
 from fastapi import (
     APIRouter,
@@ -222,37 +225,14 @@ def get_message(
                     detail="Mailbox changed. Refresh the list.",
                 )
 
-            metadata = client.fetch(
-                [uid],
-                ["RFC822.SIZE"],
-            ).get(uid)
-
-            if not metadata:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Message not found",
-                )
-
-            if metadata.get(b"RFC822.SIZE", 0) > 25 * 1024 * 1024:
-                raise HTTPException(
-                    status_code=413,
-                    detail="Message is too large",
-                )
-
-            data = client.fetch(
-                [uid],
-                ["BODY.PEEK[]", "FLAGS"],
-            )
-
-            item = data.get(uid)
-
-            if not item or b"BODY[]" not in item:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Message not found",
-                )
-
-            result = parse_message(item[b"BODY[]"])
+            item = client.fetch([uid], ["BODYSTRUCTURE", "FLAGS"]).get(uid)
+            if not item:
+                raise HTTPException(status_code=404, detail="Message not found")
+            header = fetch_section(client, uid, "HEADER", 0, 256 * 1024)
+            if len(header) >= 256 * 1024:
+                raise HTTPException(status_code=422, detail="Заголовки письма слишком большие")
+            item[b"BODY[HEADER]"] = header
+            result = read_message(client, uid, item)
 
             result["uid"] = uid
             result["folder"] = folder
@@ -262,6 +242,12 @@ def get_message(
             )
 
             return result
+
+    except PartTooLarge:
+        raise HTTPException(status_code=413, detail="Вложение превышает допустимый размер")
+    except SectionError:
+        logger.warning("Invalid MIME structure or partial FETCH response")
+        raise HTTPException(status_code=422, detail="Не удалось разобрать структуру письма")
 
     except LoginError:
         raise HTTPException(
@@ -381,44 +367,17 @@ def download_attachment(
                     detail="Mailbox changed",
                 )
 
-            metadata = client.fetch(
-                [uid],
-                ["RFC822.SIZE"],
-            ).get(uid)
-
-            if not metadata:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Message not found",
-                )
-
-            if metadata.get(b"RFC822.SIZE", 0) > 25 * 1024 * 1024:
-                raise HTTPException(
-                    status_code=413,
-                    detail="Message is too large",
-                )
-
-            item = client.fetch(
-                [uid],
-                ["BODY.PEEK[]"],
-            ).get(uid)
-
-            if not item or b"BODY[]" not in item:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Message not found",
-                )
-
-            attachment = extract_attachment(
-                item[b"BODY[]"],
-                attachment_id,
-            )
-
-            if attachment is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Attachment not found",
-                )
+            item = client.fetch([uid], ["BODYSTRUCTURE"]).get(uid)
+            if not item:
+                raise HTTPException(status_code=404, detail="Message not found")
+            parts, _ = structure(item.get(b"BODYSTRUCTURE"))
+            part = next((p for p in parts if p["id"] == attachment_id and p["attachment"]), None)
+            if part is None:
+                raise HTTPException(status_code=404, detail="Attachment not found")
+            attachment = attachment_info(part)
+            if attachment["blocked"]:
+                raise HTTPException(status_code=413, detail="Вложение превышает допустимый размер")
+            attachment["data"], _ = read_part(client, uid, part, L.MAX_ATTACHMENT_SIZE)
 
             filename = attachment["filename"]
             filename = filename.replace("\\", "/").split("/")[-1]
@@ -440,6 +399,12 @@ def download_attachment(
                     "Cache-Control": "no-store",
                 },
             )
+
+    except PartTooLarge:
+        raise HTTPException(status_code=413, detail="Вложение превышает допустимый размер")
+    except SectionError:
+        logger.warning("Invalid MIME structure or partial FETCH response")
+        raise HTTPException(status_code=422, detail="Не удалось разобрать структуру письма")
 
     except LoginError:
         raise HTTPException(
