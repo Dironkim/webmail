@@ -1011,3 +1011,265 @@ button:disabled {
 .attachment-download-button:hover {
     background: #dbeafe;
 }
+
+
+/* Compose message */
+
+.compose-message {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.compose-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 58px;
+    padding: 8px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+.compose-title {
+    flex: 1;
+    font-size: 17px;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.compose-close,
+.compose-remove-field {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.compose-close:hover,
+.compose-remove-field:hover {
+    background: #f1f5f9;
+}
+
+.compose-fields {
+    padding: 0 24px;
+}
+
+.compose-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.compose-field label {
+    width: 105px;
+    flex-shrink: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.compose-field input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.compose-field:focus-within {
+    border-bottom-color: #2563eb;
+}
+
+.compose-sender {
+    color: #334155;
+    font-size: 14px;
+}
+
+.compose-copy-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.compose-copy-buttons button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #2563eb;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.compose-copy-buttons button:hover {
+    text-decoration: underline;
+}
+
+.compose-body {
+    flex: 1;
+    width: 100%;
+    min-height: 300px;
+    padding: 24px;
+    border: 0;
+    outline: none;
+    resize: none;
+    box-sizing: border-box;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.compose-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 24px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+}
+
+.compose-error svg {
+    flex-shrink: 0;
+}
+
+.compose-footer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.compose-send-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.compose-send-button:hover {
+    background: #1d4ed8;
+}
+
+.compose-send-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.compose-limit {
+    margin-left: auto;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.compose-spinner {
+    animation: compose-spin 1s linear infinite;
+}
+
+@keyframes compose-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.sidebar-compose-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 12px 8px;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+/* Fixed compose footer */
+
+.mail-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.mail-header {
+    flex-shrink: 0;
+}
+
+.mail-layout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.mail-content:has(.compose-message) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.compose-message {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.compose-toolbar,
+.compose-fields,
+.compose-error {
+    flex-shrink: 0;
+}
+
+.compose-body {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
+    resize: none;
+}
+
+.compose-footer {
+    flex-shrink: 0;
+    position: relative;
+    margin-top: auto;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.03);
+    z-index: 10;
+}

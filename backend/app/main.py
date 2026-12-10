@@ -1,4 +1,4 @@
-
+from app.api import send
 from fastapi import FastAPI
 
 from app.config import APP_NAME, APP_VERSION
@@ -14,7 +14,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(folders_router)
 app.include_router(messages_router)
-
+app.include_router(send.router)
 
 @app.get("/api/health")
 def health():

@@ -1,9 +1,11 @@
 
 import {useCallback, useEffect, useState } from "react";
 import MessageView from "../components/MessageView";
+import ComposeMessage from "../components/ComposeMessage";
 
 import {
     Mail,
+    SquarePen,
     Inbox,
     Folder as FolderIcon,
     LogOut,
@@ -99,7 +101,7 @@ export default function MailPage({
     const [error, setError] = useState("");
     const [openedUid, setOpenedUid] =
         useState<number | null>(null);
-
+    const [composing, setComposing] = useState(false);
     const handleMessageRead = useCallback((uid: number) => {
         setData(previous => {
             if (!previous) return previous;
@@ -209,6 +211,7 @@ export default function MailPage({
                     <button
                         className="logout-button"
                         onClick={onLogout}
+                        disabled={composing}
                     >
                         <LogOut size={18} />
                         Выйти
@@ -218,6 +221,15 @@ export default function MailPage({
 
             <div className="mail-layout">
                 <aside className="mail-sidebar">
+                    <button
+                        type="button"
+                        className="compose-send-button sidebar-compose-button"
+                        onClick={() => setComposing(true)}
+                        disabled={composing}
+                    >
+                        <SquarePen size={18} />
+                        Написать письмо
+                    </button>
                     <h3>Папки</h3>
 
                     {sortedFolders.map(folder => (
@@ -230,7 +242,7 @@ export default function MailPage({
                                         : ""
                                 }`
                             }
-                            disabled={folder.selectable === false}
+                            disabled={composing || folder.selectable === false}
                             onClick={() => openFolder(folder)}
                         >
                             <FolderSymbol folder={folder} />
@@ -249,7 +261,18 @@ export default function MailPage({
                 </aside>
 
                 <main className="mail-content mailbox-content">
-{openedUid !== null && data ? (
+{composing ? (
+    <ComposeMessage
+        email={user.email}
+        onClose={() => setComposing(false)}
+        onSent={() => {
+            setComposing(false);
+            setOpenedUid(null);
+            setRefresh(value => value + 1);
+            window.alert("Письмо принято сервером к отправке");
+        }}
+    />
+) : openedUid !== null && data ? (
     <MessageView
         folder={selectedFolder}
         uid={openedUid}
