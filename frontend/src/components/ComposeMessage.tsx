@@ -1,6 +1,6 @@
 
 import { useRef, useState } from "react";
-
+import RichTextEditor from "./RichTextEditor";
 import {
     X,
     Send,
@@ -38,7 +38,7 @@ export default function ComposeMessage({
     const [bcc, setBcc] = useState("");
     const [subject, setSubject] = useState("");
     const [body, setBody] = useState("");
-
+    const [html, setHtml] = useState("");
     const [showCc, setShowCc] = useState(false);
     const [showBcc, setShowBcc] = useState(false);
 
@@ -117,6 +117,7 @@ export default function ComposeMessage({
                 bcc: blindCopy,
                 subject,
                 body,
+                html,
             });
 
             if (result.status === "partial") {
@@ -319,16 +320,12 @@ export default function ComposeMessage({
 
             </div>
 
-            <textarea
-                className="compose-body"
-                value={body}
-                onChange={event =>
-                    setBody(event.target.value)
-                }
-                placeholder="Напишите сообщение..."
-                aria-label="Текст письма"
-                maxLength={200000}
+            <RichTextEditor
                 disabled={sending || partial}
+                onChange={(htmlValue, textValue) => {
+                    setHtml(htmlValue);
+                    setBody(textValue);
+                }}
             />
 
             {error && (

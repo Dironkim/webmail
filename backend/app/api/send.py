@@ -62,6 +62,11 @@ class SendMessageRequest(BaseModel):
         max_length=200000,
     )
 
+    html: str = Field(
+        default="",
+        max_length=400000,
+    )
+
 
 def validate_addresses(
     addresses: list[str],
@@ -129,6 +134,7 @@ def send_message(
             bcc=bcc,
             subject=request.subject,
             body=request.body,
+            html=request.html,
         )
 
     except MessageTooLargeError:

@@ -26,6 +26,7 @@ def build_message(
     cc: list[str],
     subject: str,
     body: str,
+    html: str = "",
 ):
     message = EmailMessage(policy=policy.SMTP)
 
@@ -49,6 +50,13 @@ def build_message(
         charset="utf-8",
         cte="base64",
     )
+    if html.strip():
+        message.add_alternative(
+            html,
+            subtype="html",
+            charset="utf-8",
+            cte="base64",
+        )
 
     return message
 
@@ -61,6 +69,7 @@ def send_email(
     bcc: list[str],
     subject: str,
     body: str,
+    html: str = "",
 ):
     recipients = list(dict.fromkeys(
         to + cc + bcc
@@ -72,6 +81,7 @@ def send_email(
         cc=cc,
         subject=subject,
         body=body,
+        html=html,
     )
 
     raw_message = message.as_bytes()
