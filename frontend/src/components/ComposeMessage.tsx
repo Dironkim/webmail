@@ -1,4 +1,4 @@
-
+import ComposeAttachments from "./ComposeAttachments";
 import { useRef, useState } from "react";
 import RichTextEditor from "./RichTextEditor";
 import {
@@ -41,7 +41,7 @@ export default function ComposeMessage({
     const [html, setHtml] = useState("");
     const [showCc, setShowCc] = useState(false);
     const [showBcc, setShowBcc] = useState(false);
-
+    const [files, setFiles] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [partial, setPartial] = useState(false);
@@ -54,7 +54,13 @@ export default function ComposeMessage({
         }
 
         const hasContent =
-            to || cc || bcc || subject || body;
+            to.trim() ||
+            cc.trim() ||
+            bcc.trim() ||
+            subject.trim() ||
+            body.trim() ||
+            html.trim() ||
+            files.length > 0;
 
         if (
             hasContent &&
@@ -111,14 +117,17 @@ export default function ComposeMessage({
         setSending(true);
 
         try {
-            const result = await sendService.send({
-                to: recipients,
-                cc: copy,
-                bcc: blindCopy,
-                subject,
-                body,
-                html,
-            });
+            const result = await sendService.send(
+                {
+                    to: recipients,
+                    cc: copy,
+                    bcc: blindCopy,
+                    subject,
+                    body,
+                    html,
+                },
+                files
+            );
 
             if (result.status === "partial") {
                 setPartial(true);
@@ -326,6 +335,12 @@ export default function ComposeMessage({
                     setHtml(htmlValue);
                     setBody(textValue);
                 }}
+            />
+
+            <ComposeAttachments
+                files={files}
+                onChange={setFiles}
+                disabled={sending || partial}
             />
 
             {error && (

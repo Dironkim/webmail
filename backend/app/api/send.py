@@ -3,6 +3,14 @@ import logging
 import re
 import smtplib
 
+from fastapi import File, Form, UploadFile
+from pydantic import ValidationError
+
+from app.limits import (
+    MAX_OUTGOING_ATTACHMENTS_SIZE,
+    MAX_OUTGOING_ATTACHMENTS_COUNT,
+)
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -96,6 +104,15 @@ def send_message(
     response: Response,
     session: dict = Depends(require_session),
 ):
+    return process_send(request, response, session)
+
+
+def process_send(
+    request: SendMessageRequest,
+    response: Response,
+    session: dict,
+    attachments: list[dict] | None = None,
+):
     response.headers["Cache-Control"] = "no-store"
 
     to = validate_addresses(request.to)
@@ -135,6 +152,7 @@ def send_message(
             subject=request.subject,
             body=request.body,
             html=request.html,
+            attachments=attachments,
         )
 
     except MessageTooLargeError:
@@ -186,3 +204,83 @@ def send_message(
                 "Проверьте результат перед повторной отправкой."
             ),
         )
+    
+
+@router.post("/with-attachments")
+def send_with_attachments(
+    response: Response,
+    metadata: str = Form(...),
+    files: list[UploadFile] = File(default=[]),
+    session: dict = Depends(require_session),
+):
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+        try:
+            request = SendMessageRequest.model_validate_json(
+                metadata
+            )
+
+        except ValidationError:
+            raise HTTPException(
+                status_code=400,
+                detail="Некорректные данные письма",
+            )
+
+        if len(files) > MAX_OUTGOING_ATTACHMENTS_COUNT:
+            raise HTTPException(
+                status_code=400,
+                detail="Слишком много вложений",
+            )
+
+        attachments = []
+        total_size = 0
+
+        for upload in files:
+            filename = (
+                upload.filename or "attachment"
+            )
+
+            filename = (
+                filename.replace("\\", "/").split("/")[-1]
+            )
+
+            filename = "".join(
+                char for char in filename
+                if ord(char) >= 32 and ord(char) != 127
+            )
+
+            filename = filename[:255] or "attachment"
+
+            remaining = (
+                MAX_OUTGOING_ATTACHMENTS_SIZE - total_size
+            )
+
+            payload = upload.file.read(remaining + 1)
+
+            if len(payload) > remaining:
+                raise HTTPException(
+                    status_code=413,
+                    detail=(
+                        "Превышен допустимый "
+                        "суммарный размер вложений"
+                    ),
+                )
+
+            total_size += len(payload)
+
+            attachments.append({
+                "filename": filename,
+                "data": payload,
+            })
+
+        return process_send(
+            request=request,
+            response=response,
+            session=session,
+            attachments=attachments,
+        )
+
+    finally:
+        for upload in files:
+            upload.file.close()

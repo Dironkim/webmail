@@ -20,10 +20,59 @@ export interface SendMessageResponse {
 }
 
 export const sendService = {
-    send(data: SendMessageRequest) {
-        return api<SendMessageResponse>("/send", {
-            method: "POST",
-            body: JSON.stringify(data),
-        });
+    async send(
+        data: SendMessageRequest,
+        files: File[] = []
+    ): Promise<SendMessageResponse> {
+
+        if (files.length === 0) {
+            return api<SendMessageResponse>("/send", {
+                method: "POST",
+                body: JSON.stringify(data),
+            });
+        }
+
+        const formData = new FormData();
+
+        formData.append(
+            "metadata",
+            JSON.stringify(data)
+        );
+
+        for (const file of files) {
+            formData.append(
+                "files",
+                file,
+                file.name
+            );
+        }
+
+        const response = await fetch(
+            "/api/send/with-attachments",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                body: formData,
+            }
+        );
+
+        if (response.status === 413) {
+            throw new Error(
+                "Превышен допустимый размер письма"
+            );
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof result.detail === "string"
+                    ? result.detail
+                    : "Не удалось отправить письмо"
+            );
+        }
+
+        return result as SendMessageResponse;
     },
 };

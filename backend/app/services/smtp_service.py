@@ -2,6 +2,7 @@
 import os
 import ssl
 import smtplib
+import mimetypes
 
 from contextlib import suppress
 from email import policy
@@ -27,6 +28,7 @@ def build_message(
     subject: str,
     body: str,
     html: str = "",
+    attachments: list[dict] | None = None,
 ):
     message = EmailMessage(policy=policy.SMTP)
 
@@ -58,6 +60,33 @@ def build_message(
             cte="base64",
         )
 
+    
+    for attachment in attachments or []:
+        filename = attachment["filename"]
+
+        content_type, _ = mimetypes.guess_type(
+            filename
+        )
+
+        content_type = (
+            content_type or "application/octet-stream"
+        )
+
+        maintype, subtype = content_type.split("/", 1)
+
+        if maintype in ("message", "multipart"):
+            maintype = "application"
+            subtype = "octet-stream"
+
+        message.add_attachment(
+            attachment["data"],
+            maintype=maintype,
+            subtype=subtype,
+            filename=filename,
+            cte="base64",
+        )
+
+
     return message
 
 
@@ -70,6 +99,7 @@ def send_email(
     subject: str,
     body: str,
     html: str = "",
+    attachments: list[dict] | None = None,
 ):
     recipients = list(dict.fromkeys(
         to + cc + bcc
@@ -82,6 +112,7 @@ def send_email(
         subject=subject,
         body=body,
         html=html,
+        attachments=attachments,
     )
 
     raw_message = message.as_bytes()
