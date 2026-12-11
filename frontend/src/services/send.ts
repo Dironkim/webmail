@@ -17,6 +17,10 @@ export interface SendMessageResponse {
     size: number;
     accepted: string[];
     refused: string[];
+
+    sent_saved?: boolean;
+    sent_folder?: string | null;
+    sent_notice?: string | null;
 }
 
 export const sendService = {

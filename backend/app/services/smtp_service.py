@@ -4,6 +4,10 @@ import ssl
 import smtplib
 import mimetypes
 
+from copy import deepcopy
+
+from app.services.sent_service import save_sent_message
+
 from contextlib import suppress
 from email import policy
 from email.message import EmailMessage
@@ -152,21 +156,61 @@ def send_email(
             raw_message,
         )
 
+
+        sent_result = {
+            "saved": False,
+            "folder": None,
+            "notice": None,
+        }
+
+        try:
+            sent_copy = deepcopy(message)
+
+            if bcc:
+                sent_copy["Bcc"] = ", ".join(bcc)
+
+            sent_result = save_sent_message(
+                email=sender,
+                password=password,
+                raw_message=sent_copy.as_bytes(),
+                message_id=str(message["Message-ID"]),
+            )
+
+        except Exception as exc:
+            sent_result["notice"] = (
+                "Письмо отправлено, но не удалось "
+                "сохранить его копию"
+            )
+
+
+        
         return {
             "success": not bool(refused),
+
             "status": (
                 "partial" if refused else "sent"
             ),
+
             "message_id": str(
                 message["Message-ID"]
             ),
+
             "size": len(raw_message),
+
             "accepted": [
                 address for address in recipients
                 if address not in refused
             ],
+
             "refused": list(refused.keys()),
+
+            "sent_saved": sent_result["saved"],
+
+            "sent_folder": sent_result["folder"],
+
+            "sent_notice": sent_result["notice"],
         }
+
 
     finally:
         with suppress(Exception):

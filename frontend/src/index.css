@@ -1565,3 +1565,42 @@ button:disabled {
 .compose-attachment-error svg {
     flex-shrink: 0;
 }
+
+
+/* Mailbox scrolling fix */
+
+.mail-layout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.mail-sidebar {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.mail-content {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.mail-toolbar {
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+    background: #ffffff;
+    z-index: 20;
+}
+
+/* Preserve fixed compose footer */
+
+.mail-content:has(.compose-message) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}

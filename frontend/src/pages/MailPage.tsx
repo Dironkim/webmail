@@ -265,11 +265,17 @@ export default function MailPage({
     <ComposeMessage
         email={user.email}
         onClose={() => setComposing(false)}
-        onSent={() => {
+        onSent={(notice) => {
             setComposing(false);
             setOpenedUid(null);
+
             setRefresh(value => value + 1);
-            window.alert("Письмо принято сервером к отправке");
+
+            window.alert(
+                notice
+                    ? "Письмо принято сервером к отправке.\n\n" + notice
+                    : "Письмо отправлено и сохранено"
+            );
         }}
     />
 ) : openedUid !== null && data ? (

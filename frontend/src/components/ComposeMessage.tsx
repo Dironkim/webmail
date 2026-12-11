@@ -14,7 +14,7 @@ import { sendService } from "../services/send";
 interface Props {
     email: string;
     onClose: () => void;
-    onSent: () => void;
+    onSent: (notice?: string) => void;
 }
 
 function parseRecipients(value: string): string[] {
@@ -136,7 +136,10 @@ export default function ComposeMessage({
                     "Письмо принято не для всех получателей. " +
                     "Отклонённые адреса: " +
                     result.refused.join(", ") +
-                    ". Не отправляйте письмо повторно всем адресатам."
+                    ". Не отправляйте письмо повторно всем адресатам." +
+                    (result.sent_notice
+                        ? " " + result.sent_notice
+                        : "")
                 );
 
                 return;
@@ -146,7 +149,7 @@ export default function ComposeMessage({
                 result.success &&
                 result.status === "sent"
             ) {
-                onSent();
+                onSent(result.sent_notice || undefined);
                 return;
             }
 
