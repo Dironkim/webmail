@@ -8,6 +8,13 @@ export interface SendMessageRequest {
     subject: string;
     body: string;
     html: string;
+    source?: {
+        folder: string;
+        uid: number;
+        uidvalidity: number;
+        mode: "reply" | "reply-all" | "forward";
+        attachment_ids: number[];
+    };
 }
 
 export interface SendMessageResponse {

@@ -7,11 +7,12 @@ import {
     LoaderCircle,
     Paperclip,
     Download,
+    Reply, ReplyAll, Forward,
 } from "lucide-react";
 
 import { messageService } from "../services/messages";
 import type {
-    MessageDetail,
+    MessageDetail, ReplyMode,
 } from "../services/messages";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
     uid: number;
     uidvalidity: number;
     onBack: () => void;
+    onCompose: (mode: ReplyMode, message: MessageDetail) => void;
     onRead: (uid: number) => void;
 }
 
@@ -39,6 +41,7 @@ export default function MessageView({
     uid,
     uidvalidity,
     onBack,
+    onCompose,
     onRead,
 }: Props) {
     const [message, setMessage] =
@@ -125,6 +128,13 @@ export default function MessageView({
                     <ArrowLeft size={19} />
                     К списку писем
                 </button>
+                {message && !loading && (
+                    <div className="reply-actions">
+                        <button type="button" className="back-button" onClick={() => onCompose("reply", message)}><Reply size={18} />Ответить</button>
+                        <button type="button" className="back-button" onClick={() => onCompose("reply-all", message)}><ReplyAll size={18} />Ответить всем</button>
+                        <button type="button" className="back-button" onClick={() => onCompose("forward", message)}><Forward size={18} />Переслать</button>
+                    </div>
+                )}
             </div>
 
             {loading && (

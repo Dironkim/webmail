@@ -9,10 +9,12 @@ import {
     AlertCircle,
 } from "lucide-react";
 
+import type { ComposeSource } from "../services/messages";
 import { sendService } from "../services/send";
 
 interface Props {
     email: string;
+    source?: ComposeSource;
     onClose: () => void;
     onSent: (notice?: string) => void;
 }
@@ -28,20 +30,90 @@ function parseRecipients(value: string): string[] {
     );
 }
 
+function extractAddresses(value?: string): string[] {
+    if (!value) return [];
+
+    return value.match(
+        /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi
+    ) || [];
+}
+
 export default function ComposeMessage({
     email,
+    source,
     onClose,
     onSent,
 }: Props) {
-    const [to, setTo] = useState("");
-    const [cc, setCc] = useState("");
+
+
+    const original = source?.message;
+    const isReply = source?.mode === "reply";
+
+    const focusBody =
+        isReply || source?.mode === "reply-all";
+
+
+    const unique = (values: string[]) =>
+        Array.from(
+            new Map(
+                values
+                    .map(a => a.trim())
+                    .filter(Boolean)
+                    .map(a => [a.toLowerCase(), a])
+            ).values()
+        );
+
+    const fromAddresses = original?.from_addresses?.length
+        ? original.from_addresses
+        : extractAddresses(original?.from);
+
+    const toAddresses = original?.to_addresses?.length
+        ? original.to_addresses
+        : extractAddresses(original?.to);
+
+    const ccAddresses = original?.cc_addresses?.length
+        ? original.cc_addresses
+        : extractAddresses(original?.cc);
+
+    const replyAddresses = unique(
+        original?.reply_to_addresses?.length
+            ? original.reply_to_addresses
+            : fromAddresses
+    );
+
+    const initialTo =
+        source?.mode === "forward"
+            ? []
+            : replyAddresses;
+
+    const initialCc =
+        source?.mode === "reply-all"
+            ? unique([...toAddresses, ...ccAddresses])
+                .filter(a =>
+                    a.toLowerCase() !== email.toLowerCase()
+                )
+                .filter(a =>
+                    !initialTo.some(b =>
+                        b.toLowerCase() === a.toLowerCase()
+                    )
+                )
+            : [];
+
+
+    const [to, setTo] = useState(initialTo.join(", "));
+    const [cc, setCc] = useState(initialCc.join(", "));
     const [bcc, setBcc] = useState("");
-    const [subject, setSubject] = useState("");
-    const [body, setBody] = useState("");
-    const [html, setHtml] = useState("");
-    const [showCc, setShowCc] = useState(false);
+    const prefix = source?.mode === "forward" ? "Fwd:" : "Re:";
+    const originalSubject = original?.subject ?? "";
+    const [subject, setSubject] = useState(original ? (/^(re|fw|fwd|ответ|пересылка):/i.test(originalSubject) && (source?.mode === "forward" ? /^(fw|fwd|пересылка):/i : /^(re|ответ):/i).test(originalSubject) ? originalSubject : `${prefix} ${originalSubject}`).slice(0, 998) : "");
+    const quoteText = original ? `От: ${original.from}\nДата: ${original.date}\nКому: ${original.to}\nТема: ${original.subject}\n\n${original.body.slice(0, 40000)}${original.body.length > 40000 ? "\n[Цитата сокращена]" : ""}` : "";
+    const quoteHtml = quoteText ? "<p></p><blockquote>" + quoteText.split("\n").map(line => "<p>" + line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</p>").join("") + "</blockquote>" : "";
+    const [body, setBody] = useState(quoteText);
+    const [html, setHtml] = useState(quoteHtml);
+    const [showCc, setShowCc] = useState(initialCc.length > 0);
     const [showBcc, setShowBcc] = useState(false);
     const [files, setFiles] = useState<File[]>([]);
+    const [forwardIds, setForwardIds] = useState<number[]>(source?.mode === "forward" ? (original?.attachments ?? []).filter(a => !a.blocked).map(a => a.id) : []);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [partial, setPartial] = useState(false);
@@ -125,6 +197,13 @@ export default function ComposeMessage({
                     subject,
                     body,
                     html,
+                    source: source && original ? {
+                        folder: original.folder,
+                        uid: original.uid,
+                        uidvalidity: original.uidvalidity,
+                        mode: source.mode,
+                        attachment_ids: forwardIds,
+                    } : undefined,
                 },
                 files
             );
@@ -185,7 +264,7 @@ export default function ComposeMessage({
                 </button>
 
                 <span className="compose-title">
-                    Новое письмо
+                    {source?.mode === "forward" ? "Пересылка" : source ? "Ответ" : "Новое письмо"}
                 </span>
 
                 <button
@@ -214,7 +293,7 @@ export default function ComposeMessage({
                         Кому
                     </label>
 
-                    <input
+                    <input className={isReply ? "compose-readonly" : ""}
                         id="compose-to"
                         value={to}
                         onChange={event =>
@@ -222,8 +301,9 @@ export default function ComposeMessage({
                         }
                         placeholder="Адрес получателя"
                         disabled={sending || partial}
-                        autoFocus
                         autoComplete="off"
+                        readOnly={isReply && initialTo.length > 0}
+                        autoFocus={!focusBody}
                     />
 
                     <div className="compose-copy-buttons">
@@ -333,13 +413,26 @@ export default function ComposeMessage({
             </div>
 
             <RichTextEditor
+                initialHtml={quoteHtml}
                 disabled={sending || partial}
                 onChange={(htmlValue, textValue) => {
                     setHtml(htmlValue);
                     setBody(textValue);
                 }}
+                autoFocus={focusBody}
             />
 
+            {source?.mode === "forward" && original && original.attachments.length > 0 && (
+                <div className="forward-attachments">
+                    <strong>Вложения исходного письма</strong>
+                    {original.attachments.map(a => (
+                        <label key={a.id}>
+                            <input type="checkbox" checked={forwardIds.includes(a.id)} disabled={sending || partial || !!a.blocked} onChange={e => setForwardIds(old => e.target.checked ? [...old, a.id] : old.filter(id => id !== a.id))} />
+                            {a.filename} — {a.size_estimated ? "≈ " : ""}{(a.size / 1048576).toFixed(2)} МиБ {a.blocked ? "(превышен лимит, не будет отправлено)" : ""}
+                        </label>
+                    ))}
+                </div>
+            )}
             <ComposeAttachments
                 files={files}
                 onChange={setFiles}

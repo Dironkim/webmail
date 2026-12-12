@@ -53,6 +53,10 @@ export interface MessageDetail {
     seen: boolean;
     attachments: Attachment[];
     notices?: string[];
+    reply_to_addresses: string[];
+    from_addresses: string[];
+    to_addresses: string[];
+    cc_addresses: string[];
 }
 
 
@@ -126,3 +130,9 @@ export const messageService = {
         return `/api/messages/${uid}/attachments/${attachmentId}?${params.toString()}`;
     },
 };
+
+export type ReplyMode = "reply" | "reply-all" | "forward";
+export interface ComposeSource {
+    mode: ReplyMode;
+    message: MessageDetail;
+}

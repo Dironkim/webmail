@@ -34,11 +34,15 @@ import {
 interface Props {
     onChange: (html: string, text: string) => void;
     disabled?: boolean;
+    initialHtml?: string;
+    autoFocus?: boolean;
 }
 
 export default function RichTextEditor({
     onChange,
     disabled = false,
+    initialHtml = "",
+    autoFocus = false,
 }: Props) {
 
     const editor = useEditor({
@@ -72,7 +76,7 @@ export default function RichTextEditor({
             }),
         ],
 
-        content: "",
+        content: initialHtml,
         editable: !disabled,
         shouldRerenderOnTransaction: true,
 
@@ -89,6 +93,7 @@ export default function RichTextEditor({
                 editor.getText()
             );
         },
+        autofocus: autoFocus ? "start" : false,
     });
 
     useEffect(() => {

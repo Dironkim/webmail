@@ -25,7 +25,7 @@ import {
 } from "../services/messages";
 
 import type {
-    MessagesResponse,
+    MessagesResponse, ComposeSource,
 } from "../services/messages";
 
 import MessageList from "../components/MessageList";
@@ -102,6 +102,7 @@ export default function MailPage({
     const [openedUid, setOpenedUid] =
         useState<number | null>(null);
     const [composing, setComposing] = useState(false);
+    const [source, setSource] = useState<ComposeSource | undefined>();
     const handleMessageRead = useCallback((uid: number) => {
         setData(previous => {
             if (!previous) return previous;
@@ -224,7 +225,7 @@ export default function MailPage({
                     <button
                         type="button"
                         className="compose-send-button sidebar-compose-button"
-                        onClick={() => setComposing(true)}
+                        onClick={() => { setSource(undefined); setComposing(true); }}
                         disabled={composing}
                     >
                         <SquarePen size={18} />
@@ -264,6 +265,7 @@ export default function MailPage({
 {composing ? (
     <ComposeMessage
         email={user.email}
+        source={source}
         onClose={() => setComposing(false)}
         onSent={(notice) => {
             setComposing(false);
@@ -285,6 +287,7 @@ export default function MailPage({
         uidvalidity={data.uidvalidity}
         onBack={() => setOpenedUid(null)}
         onRead={handleMessageRead}
+        onCompose={(mode, message) => { setSource({mode, message}); setComposing(true); }}
     />
 ) : (
     <>

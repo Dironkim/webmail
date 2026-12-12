@@ -201,4 +201,6 @@ def read_message(client,uid,item):
         html=str(soup)
     if notices:
         body='\n'.join(notices)+'\n\n'+body
-    return dict(subject=str(header.get('Subject') or '(Без темы)'), **{'from':str(header.get('From',''))}, to=str(header.get('To','')), cc=str(header.get('Cc','')), date=str(header.get('Date','')),body=body,html=html,attachments=[attachment_info(p) for p in parts if p['attachment']],notices=notices)
+    def addresses(name):
+        return [a.addr_spec for h in header.get_all(name, []) for a in getattr(h, 'addresses', ()) if a.username and a.domain]
+    return dict(reply_to_addresses=addresses('Reply-To'), from_addresses=addresses('From'), to_addresses=addresses('To'), cc_addresses=addresses('Cc'), subject=str(header.get('Subject') or '(Без темы)'), **{'from':str(header.get('From',''))}, to=str(header.get('To','')), cc=str(header.get('Cc','')), date=str(header.get('Date','')),body=body,html=html,attachments=[attachment_info(p) for p in parts if p['attachment']],notices=notices)

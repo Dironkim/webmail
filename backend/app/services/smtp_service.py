@@ -33,6 +33,8 @@ def build_message(
     body: str,
     html: str = "",
     attachments: list[dict] | None = None,
+    in_reply_to: str = "",
+    references: str = "",
 ):
     message = EmailMessage(policy=policy.SMTP)
 
@@ -50,6 +52,11 @@ def build_message(
     message["Message-ID"] = make_msgid(
         domain=sender.rsplit("@", 1)[-1]
     )
+
+    if in_reply_to:
+        message["In-Reply-To"] = in_reply_to
+    if references:
+        message["References"] = references
 
     message.set_content(
         body,
@@ -104,6 +111,8 @@ def send_email(
     body: str,
     html: str = "",
     attachments: list[dict] | None = None,
+    in_reply_to: str = "",
+    references: str = "",
 ):
     recipients = list(dict.fromkeys(
         to + cc + bcc
@@ -117,6 +126,8 @@ def send_email(
         body=body,
         html=html,
         attachments=attachments,
+        in_reply_to=in_reply_to,
+        references=references,
     )
 
     raw_message = message.as_bytes()
