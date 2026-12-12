@@ -1,5 +1,5 @@
 
-import {useCallback, useEffect, useState } from "react";
+import {useCallback, useEffect, useState, useRef } from "react";
 import MessageView from "../components/MessageView";
 import ComposeMessage from "../components/ComposeMessage";
 
@@ -25,9 +25,10 @@ import {
 } from "../services/messages";
 
 import type {
-    MessagesResponse, ComposeSource,
+    MessagesResponse, ComposeSource, MessageAction,
 } from "../services/messages";
 
+import MessageActions from "../components/MessageActions";
 import MessageList from "../components/MessageList";
 
 interface Props {
@@ -101,6 +102,10 @@ export default function MailPage({
     const [error, setError] = useState("");
     const [openedUid, setOpenedUid] =
         useState<number | null>(null);
+    const [selected, setSelected] = useState<number[]>([]);
+    const [busy, setBusy] = useState(false);
+    const actionLock = useRef(false);
+    const [actionError, setActionError] = useState("");
     const [composing, setComposing] = useState(false);
     const [source, setSource] = useState<ComposeSource | undefined>();
     const handleMessageRead = useCallback((uid: number) => {
@@ -122,6 +127,7 @@ export default function MailPage({
         let active = true;
         const controller = new AbortController();
 
+        setSelected([]);
         setLoading(true);
         setError("");
         setData(null);
@@ -161,8 +167,29 @@ export default function MailPage({
         };
     }, [selectedFolder, page, refresh]);
 
+    async function runAction(action: MessageAction, uids: number[], destination?: string) {
+        if (actionLock.current || loading || !data || data.folder !== selectedFolder || !uids.length) return;
+        actionLock.current = true;
+        setBusy(true);
+        setActionError("");
+        try {
+            await messageService.action(data.folder, data.uidvalidity, uids, action, destination);
+            setOpenedUid(null);
+            setSelected([]);
+            setRefresh(value => value + 1);
+        } catch (err) {
+            setActionError(err instanceof Error ? err.message : "Не удалось выполнить операцию");
+            setOpenedUid(null);
+            setRefresh(value => value + 1);
+        } finally {
+            actionLock.current = false;
+            setBusy(false);
+        }
+    }
+
     function openFolder(folder: Folder) {
-        if (folder.selectable === false) return;
+        if (busy || folder.selectable === false) return;
+        setActionError("");
 
         setOpenedUid(null);
 
@@ -212,7 +239,7 @@ export default function MailPage({
                     <button
                         className="logout-button"
                         onClick={onLogout}
-                        disabled={composing}
+                        disabled={composing || busy}
                     >
                         <LogOut size={18} />
                         Выйти
@@ -226,7 +253,7 @@ export default function MailPage({
                         type="button"
                         className="compose-send-button sidebar-compose-button"
                         onClick={() => { setSource(undefined); setComposing(true); }}
-                        disabled={composing}
+                        disabled={composing || busy}
                     >
                         <SquarePen size={18} />
                         Написать письмо
@@ -243,7 +270,7 @@ export default function MailPage({
                                         : ""
                                 }`
                             }
-                            disabled={composing || folder.selectable === false}
+                            disabled={composing || busy || folder.selectable === false}
                             onClick={() => openFolder(folder)}
                         >
                             <FolderSymbol folder={folder} />
@@ -281,14 +308,17 @@ export default function MailPage({
         }}
     />
 ) : openedUid !== null && data ? (
+    <>
+    <MessageActions key={selectedFolder} folder={selectedFolder} folders={folders} count={1} busy={busy} onAction={(action, destination) => void runAction(action, [openedUid], destination)} />
     <MessageView
         folder={selectedFolder}
         uid={openedUid}
         uidvalidity={data.uidvalidity}
-        onBack={() => setOpenedUid(null)}
+        onBack={() => { if (!busy) setOpenedUid(null); }}
         onRead={handleMessageRead}
-        onCompose={(mode, message) => { setSource({mode, message}); setComposing(true); }}
+        onCompose={(mode, message) => { if (busy) return; setSource({mode, message}); setComposing(true); }}
     />
+    </>
 ) : (
     <>
                     <div className="mail-toolbar">
@@ -298,7 +328,7 @@ export default function MailPage({
                             className="toolbar-button"
                             title="Обновить"
                             aria-label="Обновить"
-                            disabled={loading}
+                            disabled={loading || busy}
                             onClick={() =>
                                 setRefresh(value => value + 1)
                             }
@@ -317,7 +347,7 @@ export default function MailPage({
                                 className="toolbar-button"
                                 title="Предыдущая страница"
                                 aria-label="Предыдущая страница"
-                                disabled={loading || page <= 1}
+                                disabled={loading || busy || page <= 1}
                                 onClick={() =>
                                     setPage(value => value - 1)
                                 }
@@ -330,7 +360,7 @@ export default function MailPage({
                                 title="Следующая страница"
                                 aria-label="Следующая страница"
                                 disabled={
-                                    loading ||
+                                    loading || busy ||
                                     page >= (data?.pages ?? 1)
                                 }
                                 onClick={() =>
@@ -342,7 +372,19 @@ export default function MailPage({
                         </div>
                     </div>
 
+{actionError && <div className="service-warning" role="alert">{actionError}</div>}
+{data && !loading && data.messages.length > 0 && (
+    <div className="message-selection-toolbar">
+        <label><input type="checkbox" disabled={busy} checked={selected.length === data.messages.length} onChange={event => setSelected(event.target.checked ? data.messages.map(message => message.uid) : [])} /> Выделить страницу</label>
+        {selected.length > 0 && <span>Выбрано: {selected.length}</span>}
+        {selected.length > 0 && <MessageActions key={selectedFolder} folder={selectedFolder} folders={folders} count={selected.length} busy={busy} onAction={(action, destination) => void runAction(action, selected, destination)} />}
+    </div>
+)}
 <MessageList
+    selected={selected}
+    busy={busy}
+    onSelect={uid => setSelected(old => old.includes(uid) ? old.filter(item => item !== uid) : [...old, uid])}
+    onFlag={(uid, flagged) => void runAction(flagged ? "flag" : "unflag", [uid])}
     messages={data?.messages ?? []}
     loading={loading}
     error={error}

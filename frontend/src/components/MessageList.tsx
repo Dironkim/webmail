@@ -14,6 +14,10 @@ interface Props {
     loading: boolean;
     error: string;
     onOpen: (uid: number) => void;
+    selected: number[];
+    busy: boolean;
+    onSelect: (uid: number) => void;
+    onFlag: (uid: number, flagged: boolean) => void;
 }
 
 function formatDate(value: string | null): string {
@@ -45,7 +49,7 @@ export default function MessageList({
     messages,
     loading,
     error,
-    onOpen,
+    onOpen, selected, busy, onSelect, onFlag,
 }: Props) {
     if (loading) {
         return (
@@ -88,21 +92,22 @@ export default function MessageList({
                         className={
                             `message-row ${message.seen
                                 ? "message-read"
-                                : "message-unread"}`
+                                : "message-unread"} ${selected.includes(message.uid) ? "message-selected" : ""}`
                         }
                         role="button"
                         tabIndex={0}
-                        onClick={() => onOpen(message.uid)}
+                        onClick={() => { if (!busy) onOpen(message.uid); }}
                         onKeyDown={event => {
-                        if (event.key === "Enter" || event.key === " ") {
+                        if (!busy && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
                             event.preventDefault();
                             onOpen(message.uid);
                             }
                         }}
                     >
+                        <input type="checkbox" className="message-check" aria-label={`Выбрать: ${message.subject}`} checked={selected.includes(message.uid)} disabled={busy} onClick={event => event.stopPropagation()} onChange={() => onSelect(message.uid)} />
                         <span className="message-indicator" />
 
-                        <div className="message-star">
+                        <button type="button" className="message-star" disabled={busy} title={message.flagged ? "Снять флажок" : "Установить флажок"} aria-label={message.flagged ? "Снять флажок" : "Установить флажок"} onClick={event => { event.stopPropagation(); onFlag(message.uid, !message.flagged); }}>
                             <Star
                                 size={17}
                                 fill={
@@ -116,7 +121,7 @@ export default function MessageList({
                                         : "#94a3b8"
                                 }
                             />
-                        </div>
+                        </button>
 
                         <div
                             className="message-sender"

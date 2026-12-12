@@ -1624,3 +1624,22 @@ button:disabled {
 .compose-field:has(input.compose-readonly[readonly]) {
     border-bottom-color: #e2e8f0;
 }
+/* Message selection and actions */
+.message-row { grid-template-columns: 20px 8px 24px minmax(100px,190px) minmax(0,1fr) 24px 80px; }
+.message-row.message-selected { background: #dbeafe; }
+.message-check { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+button.message-star { border: 0; background: transparent; padding: 2px; cursor: pointer; }
+.message-selection-toolbar, .message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 14px; background: #fff; }
+.message-selection-toolbar { border-bottom: 1px solid #e2e8f0; }
+.message-selection-toolbar label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.message-actions button, .message-actions select { border: 1px solid #cbd5e1; background: white; border-radius: 6px; padding: 6px 9px; font-size: 13px; cursor: pointer; }
+.message-actions button:disabled, .message-actions select:disabled { opacity: .5; cursor: default; }
+.message-actions .action-danger { color: #b91c1c; }
+@media (max-width: 900px) { .message-row { grid-template-columns: 20px 7px 18px minmax(70px,120px) minmax(0,1fr) 18px 65px; } }
+@media (max-width: 650px) {
+    .message-row { grid-template-columns: 20px 7px minmax(0,1fr) 65px; }
+    .message-row .message-sender { grid-column: 3; }
+    .message-row .message-date { grid-column: 4; }
+    .message-row .message-subject { grid-column: 3 / 5; }
+    .message-row .message-star { display: none; }
+}

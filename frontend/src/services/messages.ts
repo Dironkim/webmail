@@ -61,7 +61,15 @@ export interface MessageDetail {
 
 
 
+export type MessageAction = "seen" | "unseen" | "flag" | "unflag" | "move" | "trash" | "junk" | "restore" | "delete";
+
 export const messageService = {
+    action(folder: string, uidvalidity: number, uids: number[], action: MessageAction, destination?: string) {
+        return api<{ success: boolean; destination?: string }>("/messages/actions", {
+            method: "POST",
+            body: JSON.stringify({ folder, uidvalidity, uids, action, destination }),
+        });
+    },
     list(
         folder = "INBOX",
         page = 1,
